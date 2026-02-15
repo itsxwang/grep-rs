@@ -2,9 +2,7 @@ use minigrep::{search_case_insensitive, search_case_smart, search_sensitive};
 use std::{env, error::Error, fs, process};
 
 fn main() {
-    let args: Vec<String> = env::args().collect(); // turn iter to collection vector
-
-    let config = Config::build(&args).unwrap_or_else(|err| {
+    let config = Config::build(env::args()).unwrap_or_else(|err| {
         eprintln!("Problem parsing arguments: {err}");
         process::exit(1);
     });
@@ -28,17 +26,17 @@ fn run(config: Config) -> Result<(), Box<dyn Error>> {
     for line in contents.lines() {
         match config.case {
             "1" => {
-                if let Some(s) = search_case_smart(line, config.query) {
+                if let Some(s) = search_case_smart(line, &config.query) {
                     print_matches(s);
                 }
             }
             "0" => {
-                if let Some(s) = search_case_insensitive(line, config.query) {
+                if let Some(s) = search_case_insensitive(line, &config.query) {
                     print_matches(s);
                 }
             }
             _ => {
-                if let Some(s) = search_sensitive(line, config.query) {
+                if let Some(s) = search_sensitive(line, &config.query) {
                     print_matches(s);
                 }
             }
@@ -52,36 +50,41 @@ fn print_matches(s: &str) {
     // for now simply print the lines
     println!("{}", s);
 }
-struct Config<'a> {
-    query: &'a str,
-    file_path: &'a str,
-    case: &'a str,
+struct Config {
+    query: String,
+    file_path: String,
+    case: &'static str,
 }
-impl Config<'_> {
-    fn build<'a>(args: &'a [String]) -> Result<Config<'a>, &'static str> {
-        let case: &str;
-        let query: &str;
-        let file_path: &str;
+impl Config {
+    fn build(mut args: impl Iterator<Item = String>) -> Result<Config, &'static str> {
+        // we not need program name (a 1st argument)
+        args.next();
 
-        if args.len() < 3 {
-            return Err("not enough arguments");
-        } else if args.len() > 3 {
-            query = &args[1];
-            file_path = &args[2];
-            case = &args[3];
-        } else {
-            query = &args[1];
-            file_path = &args[2];
+        let query = match args.next() {
+            Some(arg) => arg,
+            None => return Err("Didn't get a query string"),
+        };
 
-            case = match env::var("CASE") {
+        let file_path = match args.next() {
+            Some(arg) => arg,
+            None => return Err("Didn't get a file path"),
+        };
+
+        let case = match args.next() {
+            Some(arg) => match arg.as_str() {
+                "0" => "0",
+                "1" => "1",
+                _ => "2",
+            },
+            None => match env::var("CASE") {
                 Ok(val) => match val.as_str() {
                     "0" => "0",
                     "1" => "1",
                     _ => "2",
                 },
                 Err(_) => "2",
-            };
-        }
+            },
+        };
 
         Ok(Config {
             query,

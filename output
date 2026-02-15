@@ -1,0 +1,10 @@
+SET ENV OR SET ARGS(more priority):
+CASE=0 => For Case INSENSITIVE
+CASE=1 => For Case SMART
+CASE=2 (default) => For Case SENSITIVE
+
+----------- Searching for `soLana` in `testf` -----------
+
+solana and anchor
+soLana and pionner
+SoLana and pioneer
